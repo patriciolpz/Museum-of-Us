@@ -1,11 +1,18 @@
 const fs = require('fs');
 
-fs.readdir('./images', (err, files) => {
-    files = files.filter(file => !file.endsWith(".js") && !file.endsWith(".json"));
-    const list = files.map(file => ({
-        title: file.split('.').slice(0, -1).join('.'),
+const path = './images/images.json';
+const base = name => name.replace(/\.[^.]+$/, '');
+
+const old = fs.existsSync(path)
+    ? JSON.parse(fs.readFileSync(path)).images
+    : [];
+const titles = new Map(old.map(img => [base(img.file), img.title]));
+
+const images = fs.readdirSync('./images')
+    .filter(file => /\.(jpe?g|png)$/i.test(file))
+    .map(file => ({
+        title: titles.get(base(file)) ?? base(file),
         file,
     }));
-    let json = JSON.stringify({images:list}, null, 4);
-    fs.writeFileSync('./images/images.json', json);
-});
+
+fs.writeFileSync(path, JSON.stringify({ images }, null, 4));
